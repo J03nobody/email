@@ -1,0 +1,27 @@
+# Secrets & local config
+.env
+data/ssl/
+data/dkim/
+data/users/
+data/mail/
+backups/
+
+# Terraform state
+terraform/.terraform/
+terraform/.terraform.lock.hcl
+terraform/terraform.tfstate
+terraform/terraform.tfstate.backup
+terraform/terraform.tfvars
+
+# Postfix compiled maps
+config/postfix/*.db
+config/postfix/main.cf
+config/postfix/virtual_mailbox
+config/postfix/virtual_alias
+
+# Misc
+*.swp
+*.swo
+.DS_Store
+__pycache__/
+*.pyc

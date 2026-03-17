@@ -1,0 +1,120 @@
+version: "3.9"
+
+services:
+  postfix:
+    build:
+      context: .
+      dockerfile: Dockerfile.postfix
+    container_name: postfix
+    restart: unless-stopped
+    hostname: ${MAIL_HOSTNAME}
+    ports:
+      - "25:25"
+      - "587:587"
+      - "465:465"
+    volumes:
+      - mail_data:/var/mail/vhosts
+      - ssl_certs:/etc/ssl/mail:ro
+      - ./config/postfix:/etc/postfix/templates:ro
+      - postfix_spool:/var/spool/postfix
+      - dovecot_auth:/var/spool/postfix/private
+    environment:
+      - MAIL_HOSTNAME=${MAIL_HOSTNAME}
+      - MAIL_DOMAIN=${MAIL_DOMAIN}
+    depends_on:
+      - dovecot
+      - rspamd
+    networks:
+      - mail_net
+
+  dovecot:
+    build:
+      context: .
+      dockerfile: Dockerfile.dovecot
+    container_name: dovecot
+    restart: unless-stopped
+    ports:
+      - "993:993"
+      - "995:995"
+      - "143:143"
+    volumes:
+      - mail_data:/var/mail/vhosts
+      - ssl_certs:/etc/ssl/mail:ro
+      - ./config/dovecot:/etc/dovecot/conf.d:ro
+      - ./data/users:/etc/dovecot/users:ro
+      - dovecot_auth:/var/run/dovecot
+    environment:
+      - MAIL_DOMAIN=${MAIL_DOMAIN}
+    networks:
+      - mail_net
+
+  rspamd:
+    image: rspamd/rspamd:latest
+    container_name: rspamd
+    restart: unless-stopped
+    volumes:
+      - ./config/rspamd/local.d:/etc/rspamd/local.d:ro
+      - ./config/rspamd/override.d:/etc/rspamd/override.d:ro
+      - ./data/dkim:/var/lib/rspamd/dkim:ro
+      - rspamd_data:/var/lib/rspamd
+    depends_on:
+      - redis
+    networks:
+      - mail_net
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    command: redis-server --save 300 1 --loglevel warning
+    networks:
+      - mail_net
+
+  roundcube:
+    image: roundcube/roundcubemail:latest
+    container_name: roundcube
+    restart: unless-stopped
+    volumes:
+      - ./config/roundcube/config.inc.php:/var/roundcube/config/config.inc.php:ro
+      - roundcube_data:/var/roundcube/db
+    environment:
+      - ROUNDCUBEMAIL_DEFAULT_HOST=tls://dovecot
+      - ROUNDCUBEMAIL_DEFAULT_PORT=993
+      - ROUNDCUBEMAIL_SMTP_SERVER=tls://postfix
+      - ROUNDCUBEMAIL_SMTP_PORT=587
+      - ROUNDCUBEMAIL_DB_TYPE=sqlite
+    depends_on:
+      - dovecot
+      - postfix
+    networks:
+      - mail_net
+
+  nginx:
+    image: nginx:alpine
+    container_name: nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./config/nginx/conf.d:/etc/nginx/conf.d:ro
+      - ssl_certs:/etc/ssl/mail:ro
+    depends_on:
+      - roundcube
+    networks:
+      - mail_net
+
+volumes:
+  mail_data:
+  postfix_spool:
+  dovecot_auth:
+  rspamd_data:
+  redis_data:
+  roundcube_data:
+  ssl_certs:
+
+networks:
+  mail_net:
+    driver: bridge

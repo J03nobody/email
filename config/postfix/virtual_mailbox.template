@@ -1,0 +1,4 @@
+# Virtual mailbox map
+# Format:  user@domain    domain/user/
+# Add entries with scripts/add-user.sh — do NOT edit by hand
+# admin@${MAIL_DOMAIN}    ${MAIL_DOMAIN}/admin/

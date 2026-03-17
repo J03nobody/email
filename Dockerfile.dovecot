@@ -1,0 +1,24 @@
+FROM debian:bookworm-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        dovecot-imapd \
+        dovecot-pop3d \
+        dovecot-lmtpd \
+        dovecot-sieve \
+        dovecot-managesieved \
+        gettext-base \
+        ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY docker/dovecot-entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+# vmail user matches Postfix
+RUN groupadd -g 5000 vmail && useradd -u 5000 -g vmail -s /sbin/nologin vmail
+
+RUN mkdir -p /var/mail/vhosts && chown vmail:vmail /var/mail/vhosts
+RUN mkdir -p /var/run/dovecot && chown dovecot:dovecot /var/run/dovecot
+
+EXPOSE 143 993 995 4190
+
+ENTRYPOINT ["/entrypoint.sh"]

@@ -1,0 +1,4 @@
+# Virtual alias map
+# Format:  alias@domain    real@domain
+# postmaster@${MAIL_DOMAIN}    admin@${MAIL_DOMAIN}
+# abuse@${MAIL_DOMAIN}         admin@${MAIL_DOMAIN}

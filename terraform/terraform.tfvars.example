@@ -1,0 +1,31 @@
+# ─────────────────────────────────────────────────────────────────
+#  terraform.tfvars.example
+#  Copy to terraform.tfvars and fill in your values.
+#  NEVER commit terraform.tfvars (it contains secrets).
+# ─────────────────────────────────────────────────────────────────
+
+# GCloud
+project_id   = "my-gcloud-project-id"
+region       = "us-central1"
+zone         = "us-central1-a"
+machine_type = "e2-small"      # ~$15/mo — enough for personal email
+disk_size_gb = 50
+
+# Mail identity
+mail_hostname = "mail.example.com"
+mail_domain   = "example.com"
+
+# SSH access
+admin_user    = "mailop"
+admin_ssh_key = "ssh-ed25519 AAAA... your-key-comment"
+
+# ── GCloud DNS (leave empty if using Cloudflare below) ────────────
+dns_zone_name = ""   # e.g. "my-dns-zone"
+
+# ── Cloudflare DNS (recommended — simpler) ────────────────────────
+use_cloudflare       = true
+cloudflare_api_token = "your_cloudflare_api_token"
+cloudflare_zone_id   = "your_cloudflare_zone_id"
+
+# DKIM public key — run scripts/gen-dkim.sh FIRST, then paste here
+dkim_public_key = ""
