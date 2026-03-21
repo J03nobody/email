@@ -107,8 +107,30 @@ gcloud config set project "$PROJECT_ID"
 
 # Enable required APIs
 info "Enabling required GCloud APIs …"
-gcloud services enable compute.googleapis.com dns.googleapis.com --quiet
+gcloud services enable compute.googleapis.com dns.googleapis.com storage.googleapis.com --quiet
 success "APIs enabled"
+
+# ── Create GCS bucket for Terraform state ─────────────────────────
+TFSTATE_BUCKET="${PROJECT_ID}-tfstate"
+if gsutil ls -b "gs://${TFSTATE_BUCKET}" &>/dev/null; then
+    success "Terraform state bucket already exists: gs://${TFSTATE_BUCKET}"
+else
+    info "Creating Terraform state bucket: gs://${TFSTATE_BUCKET} …"
+    gsutil mb -p "$PROJECT_ID" -l "$REGION" "gs://${TFSTATE_BUCKET}"
+    gsutil versioning set on "gs://${TFSTATE_BUCKET}"
+    success "Bucket created with versioning enabled"
+fi
+
+# Write backend.tf so Terraform uses the GCS bucket for state
+cat > "$ROOT_DIR/terraform/backend.tf" <<EOF
+terraform {
+  backend "gcs" {
+    bucket = "${TFSTATE_BUCKET}"
+    prefix = "mail-server"
+  }
+}
+EOF
+success "backend.tf written"
 
 # ── 4. SSH key ────────────────────────────────────────────────────
 header "SSH key"
