@@ -23,7 +23,9 @@ variable "cloudflare_zone_id" {
 }
 
 provider "cloudflare" {
-  api_token = var.cloudflare_api_token
+  # When use_cloudflare=false all resources have count=0, so the provider
+  # never makes API calls. The dummy token satisfies format validation.
+  api_token = var.use_cloudflare ? var.cloudflare_api_token : "0000000000000000000000000000000000000000"
 }
 
 # ── A record: mail.example.com → server IP ────────────────────────
